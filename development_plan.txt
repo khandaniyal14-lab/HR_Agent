@@ -1,0 +1,927 @@
+HR AI AGENT DEVELOPMENT STRATEGY
+
+Core Development Approach
+=========================
+
+Do not build this as one large HR system.
+
+Think of it as 10 independent products that connect together.
+
+Each module must be fully completed before moving to the next module.
+
+A module is considered complete only when:
+
+✅ Backend complete
+✅ Database complete
+✅ Frontend complete
+✅ Tested end-to-end
+✅ API documented
+✅ Ready to connect with next module
+
+
+Module Breakdown
+================
+
+Module 1 — Authentication
+
+        ↓
+
+Module 2 — Company Email Integration
+
+        ↓
+
+Module 3 — Job Management
+
+        ↓
+
+Module 4 — Application Ingestion
+
+        ↓
+
+Module 5 — Resume Processing
+
+        ↓
+
+Module 6 — AI Matching
+
+        ↓
+
+Module 7 — HR Dashboard
+
+        ↓
+
+Module 8 — Communication
+
+        ↓
+
+Module 9 — Job Lifecycle
+
+        ↓
+
+Module 10 — Cleanup
+
+
+Each module is a complete mini-application.
+
+
+==================================================
+MODULE 1 — AUTHENTICATION
+==================================================
+
+Goal:
+
+HR can securely login into the system.
+
+
+Backend Features
+================
+
+APIs:
+
+POST   /auth/login
+
+POST   /auth/logout
+
+GET    /auth/me
+
+POST   /auth/change-password
+
+
+Database:
+
+users
+
+---------
+id
+name
+email
+password_hash
+created_at
+updated_at
+
+
+Authentication Flow:
+
+Startup
+   |
+   |
+Check default HR user exists
+   |
+   |
+If not exists
+   |
+   |
+Create default user
+
+
+Login:
+
+Email
+  |
+Password
+  |
+Verify password
+  |
+Create JWT token
+  |
+Return token
+
+
+Frontend Requirements
+====================
+
+Build:
+
+1. Login Page
+
+Fields:
+
+Email
+Password
+
+Button:
+
+Login
+
+
+2. Dashboard Route Protection
+
+Rules:
+
+Without token:
+    Redirect to login
+
+
+With valid token:
+
+    Allow dashboard access
+
+
+3. Logout Button
+
+Action:
+
+Clear token
+Redirect to login
+
+
+Module 1 Complete When:
+
+✔ HR can login
+
+✔ JWT authentication works
+
+✔ Logout works
+
+✔ Protected routes work
+
+✔ Default HR account automatically created
+
+✔ Password can be changed
+
+✔ API documentation completed
+
+
+Important:
+
+DO NOT write:
+
+- Email code
+- Resume code
+- AI code
+- Job code
+
+Only authentication.
+
+
+==================================================
+MODULE 2 — COMPANY EMAIL INTEGRATION
+==================================================
+
+Goal:
+
+Connect company email account.
+
+
+Backend:
+
+APIs:
+
+GET  /email/connect
+
+GET  /email/callback
+
+GET  /email/status
+
+POST /email/disconnect
+
+
+Database:
+
+email_connections
+
+------------------
+
+id
+
+user_id
+
+provider
+
+access_token
+
+refresh_token
+
+token_expiry
+
+connected
+
+
+Frontend:
+
+Build:
+
+Dashboard Email Section
+
+
+Features:
+
+Connect Gmail button
+
+Connection status
+
+Reconnect button
+
+Disconnect button
+
+
+Complete When:
+
+✔ Gmail connects
+
+✔ OAuth token saved
+
+✔ Connection survives restart
+
+✔ Disconnect works
+
+
+No resume processing yet.
+
+
+==================================================
+MODULE 3 — JOB MANAGEMENT
+==================================================
+
+Goal:
+
+HR manages job openings.
+
+
+Backend:
+
+APIs:
+
+POST   /jobs
+
+GET    /jobs
+
+GET    /jobs/{id}
+
+PUT    /jobs/{id}
+
+DELETE /jobs/{id}
+
+
+Database:
+
+jobs
+
+-----
+
+id
+
+title
+
+description
+
+requirements
+
+status
+
+created_at
+
+updated_at
+
+
+Frontend:
+
+Build:
+
+Job List Page
+
+Create Job Page
+
+Edit Job Page
+
+Delete Job Button
+
+
+Complete When:
+
+✔ Create job works
+
+✔ Edit job works
+
+✔ Delete job works
+
+✔ Job status works
+
+
+==================================================
+MODULE 4 — APPLICATION INGESTION
+==================================================
+
+Goal:
+
+Receive job applications from email.
+
+
+Backend:
+
+Background Worker:
+
+Every minute:
+
+Check Inbox
+
+      ↓
+
+Read Email
+
+      ↓
+
+Match Subject With Job
+
+      ↓
+
+Create Application
+
+
+
+Database:
+
+applications
+
+-------------
+
+id
+
+job_id
+
+sender_email
+
+subject
+
+body
+
+attachment_path
+
+status
+
+created_at
+
+
+Frontend:
+
+Applications Page
+
+
+Show:
+
+Pending Applications
+
+Matched Applications
+
+
+Complete When:
+
+✔ Send test email
+
+✔ Email detected
+
+✔ Correct job matched
+
+✔ Application created
+
+
+==================================================
+MODULE 5 — RESUME PROCESSING
+==================================================
+
+Goal:
+
+Extract candidate information.
+
+
+Workflow:
+
+Resume PDF
+
+    ↓
+
+Extract Text
+
+    ↓
+
+Clean Text
+
+    ↓
+
+Create Candidate
+
+    ↓
+
+Store Data
+
+
+Database:
+
+candidates
+
+----------
+
+id
+
+application_id
+
+name
+
+email
+
+resume_text
+
+
+Frontend:
+
+Resume Viewer
+
+
+Complete When:
+
+✔ PDF processed
+
+✔ Text extracted
+
+✔ Candidate created
+
+
+==================================================
+MODULE 6 — AI MATCHING
+==================================================
+
+Goal:
+
+Score candidates using AI.
+
+
+Workflow:
+
+
+Resume
+
+   ↓
+
+Create Embeddings
+
+   ↓
+
+Vector Search
+
+   ↓
+
+LLM Evaluation
+
+   ↓
+
+Candidate Score
+
+
+Database:
+
+candidate_scores
+
+----------------
+
+id
+
+candidate_id
+
+score
+
+reason
+
+
+Frontend:
+
+Candidate Ranking
+
+
+Example:
+
+John
+
+Score: 89%
+
+Skills:
+
+Python
+
+FastAPI
+
+AWS
+
+
+Complete When:
+
+✔ Embeddings created
+
+✔ Scores generated
+
+✔ Ranking works
+
+
+==================================================
+MODULE 7 — HR DASHBOARD
+==================================================
+
+Goal:
+
+Show recruitment overview.
+
+
+Dashboard:
+
+Jobs
+
+Applications
+
+Candidates
+
+Ranking
+
+Statistics
+
+
+Frontend:
+
+Cards:
+
+AI Engineer
+
+Applications: 42
+
+Interview: 12
+
+Rejected: 20
+
+
+Complete When:
+
+✔ HR sees complete recruitment status
+
+
+==================================================
+MODULE 8 — COMMUNICATION
+==================================================
+
+Goal:
+
+Send candidate emails.
+
+
+Workflow:
+
+HR clicks:
+
+Interview
+
+     ↓
+
+Generate Email
+
+     ↓
+
+Preview
+
+     ↓
+
+Send
+
+
+
+Reject:
+
+Generate rejection email
+
+Preview
+
+Send
+
+
+Frontend:
+
+Buttons:
+
+Interview Candidate
+
+Reject Candidate
+
+
+Complete When:
+
+✔ Email arrives successfully
+
+
+==================================================
+MODULE 9 — JOB LIFECYCLE
+==================================================
+
+Goal:
+
+Handle job closing.
+
+
+Workflow:
+
+
+Close Job
+
+    ↓
+
+Find Pending Candidates
+
+    ↓
+
+Generate Rejections
+
+    ↓
+
+Send Emails
+
+    ↓
+
+Archive
+
+
+Complete When:
+
+✔ Remaining candidates processed
+
+
+==================================================
+MODULE 10 — CLEANUP
+==================================================
+
+Goal:
+
+Remove deleted job data.
+
+
+Workflow:
+
+Delete Job
+
+    ↓
+
+Delete Candidates
+
+    ↓
+
+Delete Resume Files
+
+    ↓
+
+Delete Resume Text
+
+    ↓
+
+Delete Embeddings
+
+    ↓
+
+Delete Scores
+
+
+Complete When:
+
+✔ Database completely cleaned
+
+
+==================================================
+LANGGRAPH STRATEGY
+==================================================
+
+Do NOT use LangGraph initially.
+
+
+First:
+
+Use normal Python functions:
+
+
+Email Received
+
+     ↓
+
+save_email()
+
+     ↓
+
+extract_resume()
+
+     ↓
+
+score_candidate()
+
+
+
+After everything works:
+
+
+Replace orchestration:
+
+
+START
+
+ |
+
+Email Node
+
+ |
+
+Resume Node
+
+ |
+
+Embedding Node
+
+ |
+
+Matching Node
+
+ |
+
+Scoring Node
+
+ |
+
+END
+
+
+
+Functions stay the same.
+
+Only workflow management changes.
+
+
+==================================================
+BACKEND STRUCTURE
+==================================================
+
+
+backend/
+
+app/
+
+├── auth/
+
+├── email/
+
+├── jobs/
+
+├── applications/
+
+├── resumes/
+
+├── embeddings/
+
+├── matching/
+
+├── dashboard/
+
+├── communication/
+
+├── lifecycle/
+
+├── cleanup/
+
+├── agents/
+
+├── graph/
+
+├── database/
+
+└── shared/
+
+
+Every module has one responsibility.
+
+
+==================================================
+DEVELOPMENT ORDER
+==================================================
+
+
+Week 1
+
+Module 1
+
+Authentication
+
+
+↓
+
+Week 2
+
+Module 2
+
+Email Integration
+
+
+↓
+
+Week 3
+
+Module 3
+
+Job Management
+
+
+↓
+
+Week 4
+
+Module 4
+
+Email Listener
+
+
+↓
+
+Week 5
+
+Module 5
+
+Resume Processing
+
+
+↓
+
+Week 6
+
+Module 6
+
+AI Matching
+
+
+↓
+
+Week 7
+
+Module 7
+
+Dashboard
+
+
+↓
+
+Week 8
+
+Module 8
+
+Communication
+
+
+↓
+
+Week 9
+
+Module 9
+
+Lifecycle
+
+
+↓
+
+Week 10
+
+Module 10
+
+Cleanup
+
+
+
+RULE:
+
+Never move to the next module until the current module is a working mini-product.

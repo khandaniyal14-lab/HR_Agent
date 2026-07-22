@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Environment
+.env
+
+# Database
+*.sqlite3
+
+# Uploads (resumes)
+uploads/
+
+# Google OAuth
+client_secret.json
+token.json
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/

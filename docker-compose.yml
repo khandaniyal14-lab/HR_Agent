@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: hr_postgres
+    restart: always
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: hr
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - hr_postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - hr_network
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: hr_redis
+    restart: always
+
+    ports:
+      - "6379:6379"
+
+    networks:
+      - hr_network
+
+
+volumes:
+  hr_postgres_data:
+
+
+networks:
+  hr_network:
