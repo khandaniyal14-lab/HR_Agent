@@ -13,7 +13,7 @@ router = APIRouter(
     tags=["Communication"]
 )
 
-
+from app.agents.communication.service import run_communication_agent
 @router.post("/interview")
 def interview_invitation(
 
@@ -23,7 +23,7 @@ def interview_invitation(
 
 ):
 
-    return send_interview_email(
+    return run_communication_agent(
 
         db,
 
@@ -33,7 +33,7 @@ def interview_invitation(
 
         request.interview_time
 
-    )
+    )   
 
 
 @router.post("/close-job/{job_id}")

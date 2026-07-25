@@ -17,7 +17,7 @@ from app.matching.router import router as matching_router
 from app.dashboard.router import router as dashboard_router
 from app.communication.router import router as communication_router
 from app.cleanup.router import router as cleanup_router
-
+from app.audit.router import router as audit_router
 
 app = FastAPI(
     title=settings.APP_NAME
@@ -53,6 +53,7 @@ app.include_router(matching_router)
 app.include_router(dashboard_router)
 app.include_router(communication_router)
 app.include_router(cleanup_router)
+app.include_router(audit_router)
 @app.on_event("startup")
 def startup_event():
 

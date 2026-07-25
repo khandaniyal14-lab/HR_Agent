@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { getEmailStatus, disconnectEmail } from '../services/api';
+import { getEmailStatus, disconnectEmail, saveAuditEmail, getAuditEmail } from '../services/api';
 
 export default function EmailIntegration({ auth, onStatusChange }) {
   const [status, setStatus] = useState(null);
   const [companyEmail, setCompanyEmail] = useState('');
+  const [auditEmail, setAuditEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [disconnecting, setDisconnecting] = useState(false);
   const [message, setMessage] = useState('');
@@ -15,14 +16,21 @@ export default function EmailIntegration({ auth, onStatusChange }) {
 
   async function fetchStatus() {
     setLoading(true);
-    setError('');
-    setMessage('');
+    setError("");
+    setMessage("");
 
     try {
-      const data = await getEmailStatus(auth.token);
-      setStatus(data);
+      const [emailStatus, audit] = await Promise.all([
+        getEmailStatus(auth.token),
+        getAuditEmail(auth.token),
+      ]);
+     
+      setStatus(emailStatus);
+
+      setAuditEmail(audit?.email || "");
+
       if (onStatusChange) {
-        onStatusChange(data);
+        onStatusChange(emailStatus);
       }
     } catch (err) {
       setError(err.message);
@@ -73,13 +81,32 @@ export default function EmailIntegration({ auth, onStatusChange }) {
     }
   }
 
+  async function handleSaveAuditEmail(e) {
+    e.preventDefault();
+
+    setError('');
+    setMessage('');
+
+    if (!auditEmail.trim()) {
+      setError('Please enter an audit email');
+      return;
+    }
+
+    try {
+      await saveAuditEmail(auditEmail.trim(), auth?.token);
+      setMessage('Audit email saved successfully');
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   if (loading) {
     return (
       <section className="card email-integration-card">
         <div className="card-header">
-          <p className="eyebrow">Integration</p>
-          <h1>Email Integration</h1>
-          <p>Connect your company email with Google for enhanced communication.</p>
+          <p className="eyebrow">Email Integration</p>
+          
+          <p>Connect Your Companies Google Email to Process Applicants Applications </p>
         </div>
         <div className="loading-state">
           <p>Loading email status...</p>
@@ -91,9 +118,8 @@ export default function EmailIntegration({ auth, onStatusChange }) {
   return (
     <section className="card email-integration-card">
       <div className="card-header">
-        <p className="eyebrow">Integration</p>
-        <h1>Email Integration</h1>
-        <p>Connect your company email with Google for enhanced communication.</p>
+        <p className="eyebrow">Email Integration</p>
+        <p>Connect Your Companies Google Email to Process Applicants Applications </p>
       </div>
 
       {error && (
@@ -168,6 +194,23 @@ export default function EmailIntegration({ auth, onStatusChange }) {
           </button>
         </form>
       )}
+
+      <form onSubmit={handleSaveAuditEmail} className="connect-form" style={{ marginTop: '1.5rem' }}>
+        <label>
+          Enter Email to receive Audit Reports of each job
+          <input
+            type="email"
+            value={auditEmail}
+            onChange={(e) => setAuditEmail(e.target.value)}
+            placeholder="audit@company.com"
+            required
+          />
+        </label>
+
+        <button className="primary-btn" type="submit">
+          Save Audit Email
+        </button>
+      </form>
     </section>
   );
 }

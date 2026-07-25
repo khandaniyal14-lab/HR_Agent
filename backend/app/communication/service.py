@@ -162,7 +162,7 @@ def send_interview_email(
     }
 
 
-
+"""
 def send_rejection_email(
     db: Session,
     candidate: Candidate
@@ -210,6 +210,25 @@ def send_rejection_email(
     db.add(communication)
 
     db.commit()
+"""
+
+def send_rejection_email(
+    db: Session,
+    candidate: Candidate
+):
+
+    from app.agents.communication.service import run_communication_agent
+
+
+    return run_communication_agent(
+
+        db,
+
+        candidate.id,
+
+        "rejection"
+
+    )
 
 
 from app.applications.models import Application

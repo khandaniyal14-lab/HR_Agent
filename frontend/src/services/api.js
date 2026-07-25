@@ -35,3 +35,31 @@ export async function getEmailStatus(token) {
 export async function disconnectEmail(token) {
   return requestJson('/email/disconnect', { method: 'DELETE' }, token);
 }
+
+export async function saveAuditEmail(email, token = null) {
+  return requestJson(
+    '/audit/email',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    },
+    token,
+  );
+}
+
+export async function getAuditEmail(token) {
+  const response = await fetch(
+    `${API_BASE_URL}/audit/email`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to load audit email");
+  }
+
+  return response.json();
+}

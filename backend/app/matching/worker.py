@@ -6,6 +6,7 @@ from app.candidates.models import Candidate
 from app.applications.models import Application
 from app.jobs.models import Job
 from app.matching.models import CandidateScore
+from app.agents.matching.service import run_matching_agent
 
 from app.matching.service import evaluate_candidate_match
 
@@ -69,10 +70,8 @@ def process_candidates():
                 continue
 
 
-            evaluate_candidate_match(
-                db,
-                candidate,
-                job
+            run_matching_agent(
+                db, candidate.id, job.id
             )
 
 

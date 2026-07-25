@@ -10,40 +10,58 @@ def extract_candidate_details(
     prompt = f"""
 You are an expert resume parser.
 
-Extract the following fields from the resume.
-summarize each project in 2 lines each.
-summarize the experience alongside the company name and duration in 2 lines.
+Extract the following information from the resume.
 
-Return ONLY valid JSON.
+Rules:
+- Summarize each project in a maximum of 2 lines.
+- Summarize each work experience in a maximum of 2 lines.
+- Always return valid JSON only.
+- Never include markdown or ```json fences.
+- If a field is missing, return an empty string or an empty list.
+- "skills" must always be an array of strings.
+- "projects" must always be an array of objects.
+- "experience" must always be an array of objects, even if there is only one experience.
+- Never return "experience" as an object or a string.
+
+Return this exact JSON structure:
 
 {{
     "name": "",
     "email": "",
     "phone": "",
     "skills": [],
-    "projects": [],
-    "experience": ""
+    "projects": [
+        {{
+            "name": "",
+            "summary": ""
+        }}
+    ],
+    "experience": [
+        {{
+            "company": "",
+            "duration": "",
+            "summary": ""
+        }}
+    ]
 }}
 
 Resume:
 
 {resume_text}
 """
-    
+
     response = llm.invoke(prompt)
 
     content = response.content.strip()
 
-    
-
     if content.startswith("```"):
-
         content = (
             content
             .replace("```json", "")
             .replace("```", "")
             .strip()
         )
-    
+
     print("Extracted JSON:", content)
+
     return json.loads(content)

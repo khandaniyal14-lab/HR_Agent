@@ -16,6 +16,12 @@ class Candidate(Base):
         index=True
     )
 
+    scores = relationship(
+        "CandidateScore",
+        back_populates="candidate",
+        cascade="all, delete-orphan"
+    )
+
 
     application_id = Column(
         Integer,

@@ -5,6 +5,9 @@ from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, Text
 from app.core.database import Base
 
 
+from sqlalchemy.orm import relationship
+
+
 class CandidateScore(Base):
 
     __tablename__ = "candidate_scores"
@@ -48,6 +51,7 @@ class CandidateScore(Base):
         default=datetime.utcnow
     )
 
+
     strengths = Column(
         Text,
         nullable=True
@@ -57,4 +61,15 @@ class CandidateScore(Base):
     weaknesses = Column(
         Text,
         nullable=True
+    )
+
+
+    candidate = relationship(
+        "Candidate",
+        back_populates="scores"
+    )
+
+
+    job = relationship(
+        "Job"
     )

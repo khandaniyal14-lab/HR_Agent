@@ -6,13 +6,13 @@ from app.email.gmail_service import (
     extract_attachments,
     mark_as_read
 )
-
+from app.agents.resume.service import run_resume_agent
 from app.email.matcher import match_job
 from app.applications.models import Application
 from app.applications.repository import application_exists
-
+from app.agents.communication.service import run_communication_agent
 from app.shared.file_storage import save_resume_file
-
+import traceback
 
 def process_unread_emails(
     service,
@@ -154,10 +154,29 @@ def process_unread_emails(
 
 
 
+            db.refresh(application)
+
+            candidate_result = run_resume_agent(
+                db,
+
+                application.id
+
+            )
+
+            candidate_id = candidate_result.get("candidate_id")
+
+            run_communication_agent(
+                db,
+                candidate_id,
+                "application_received"
+
+            )
+
             mark_as_read(
-                service,
+                service,        
                 message["id"]
             )
+            
 
 
 
@@ -166,10 +185,6 @@ def process_unread_emails(
             )
 
 
-        except Exception as e:
-
+        except Exception:
+            traceback.print_exc()
             db.rollback()
-
-            print(
-                f"Failed to process email {message.get('id')}: {e}"
-            )

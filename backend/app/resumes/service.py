@@ -17,8 +17,24 @@ def process_application_resume(
 
 
     details = extract_candidate_details(
-    text
-)
+        text
+    )
+
+
+    projects = "\n\n".join(
+        [
+            f"{project.get('name')}: {project.get('summary')}"
+            for project in details.get("projects", [])
+        ]
+    )
+
+
+    experience = "\n\n".join(
+        [
+            f"{exp.get('company')} ({exp.get('duration')}): {exp.get('summary')}"
+            for exp in details.get("experience", [])
+        ]
+    )
 
 
     candidate = Candidate(
@@ -31,11 +47,17 @@ def process_application_resume(
 
         phone=details.get("phone"),
 
+
         skills=", ".join(
             details.get("skills", [])
-       ),
+        ),
 
-        experience=details.get("experience"),
+
+        projects=projects,
+
+
+        experience=experience,
+
 
         resume_text=text
 
@@ -50,7 +72,6 @@ def process_application_resume(
     db.commit()
 
     db.refresh(candidate)
-    
 
     from app.communication.service import send_application_received_email
     send_application_received_email(db,candidate)

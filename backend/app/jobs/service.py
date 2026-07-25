@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from .models import Job
 from . import repository
 
-
+from app.agents.audit.service import run_audit_agent
 
 def create_job(
     db: Session,
@@ -166,7 +166,7 @@ def close_job(
             candidate
 
         )
-
+        
 
         candidate.status = "REJECTED"
 
@@ -176,10 +176,18 @@ def close_job(
 
 
     job.status = "CLOSED"
+    
 
+    
 
     db.commit()
 
+    run_audit_agent(
+    
+        db,
+        job.id,
+        None
+    )
 
     return {
 

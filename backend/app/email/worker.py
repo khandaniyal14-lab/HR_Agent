@@ -4,7 +4,7 @@ from app.core.database import SessionLocal
 
 from app.email.listener import process_unread_emails
 from app.email.service import load_gmail_service
-
+from app.agents.email.service import run_email_agent
 
 scheduler = BackgroundScheduler()
 
@@ -25,8 +25,7 @@ def start_email_worker():
 
             if gmail_service:
 
-                process_unread_emails(
-                    gmail_service,
+                run_email_agent(
                     db
                 )
 
