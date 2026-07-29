@@ -73,9 +73,9 @@ def process_application_resume(
 
     db.refresh(candidate)
 
-    from app.communication.service import send_application_received_email
-    send_application_received_email(db,candidate)
     return candidate
+
+    
 
 def process_resume_by_application(
     db: Session,

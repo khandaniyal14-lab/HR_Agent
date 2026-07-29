@@ -21,6 +21,7 @@ def run_communication_agent(
         {
 
             "db": db,
+            "email_type": email_type,
 
             "candidate_id": candidate_id,
 

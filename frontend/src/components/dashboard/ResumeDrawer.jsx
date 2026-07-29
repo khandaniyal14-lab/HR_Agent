@@ -19,6 +19,7 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
   const [resumeUrl, setResumeUrl] = useState('');
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeError, setResumeError] = useState('');
+  const [resumeType, setResumeType] = useState("");
 
   const candidateId = candidate?.candidate_id ?? candidate?.id;
 
@@ -43,13 +44,14 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
     setResumeError('');
 
     getCandidateResume(candidateId)
-      .then((resumeBlob) => {
-        objectUrl = URL.createObjectURL(resumeBlob);
+      .then((result) => {
+        objectUrl = URL.createObjectURL(result.Blob);
         if (cancelled) {
           URL.revokeObjectURL(objectUrl);
           return;
         }
         setResumeUrl(objectUrl);
+        setResumeType(result.type)
       })
       .catch((error) => {
         if (cancelled) return;
@@ -161,25 +163,23 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
               <p className="text-sm text-gray-400">AI Score</p>
               <div className="flex items-center gap-3">
                 <span
-                  className={`px-4 py-1 rounded-xl text-lg font-bold ${
-                    candidate.score >= 80
+                  className={`px-4 py-1 rounded-xl text-lg font-bold ${candidate.score >= 80
                       ? 'bg-green-500/20 text-green-400'
                       : candidate.score >= 60
-                      ? 'bg-yellow-500/20 text-yellow-400'
-                      : 'bg-red-500/20 text-red-400'
-                  }`}
+                        ? 'bg-yellow-500/20 text-yellow-400'
+                        : 'bg-red-500/20 text-red-400'
+                    }`}
                 >
                   {candidate.score}%
                 </span>
                 <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
                   <div
-                    className={`h-full ${
-                      candidate.score >= 80
+                    className={`h-full ${candidate.score >= 80
                         ? 'bg-gradient-to-r from-green-500 to-green-700'
                         : candidate.score >= 60
-                        ? 'bg-gradient-to-r from-yellow-500 to-yellow-700'
-                        : 'bg-gradient-to-r from-red-500 to-red-700'
-                    }`}
+                          ? 'bg-gradient-to-r from-yellow-500 to-yellow-700'
+                          : 'bg-gradient-to-r from-red-500 to-red-700'
+                      }`}
                     style={{ width: `${candidate.score}%` }}
                   />
                 </div>
@@ -231,12 +231,30 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
               {!resumeLoading && resumeError && (
                 <div className="py-8 text-center text-red-400">{resumeError}</div>
               )}
-              {!resumeLoading && !resumeError && resumeUrl && (
-                <iframe
-                  src={resumeUrl}
-                  title={`${candidate.name}'s resume`}
-                  className="h-[32rem] w-full rounded-xl border border-white/10 bg-white"
-                />
+              {!resumeLoading && !resumeError && (
+                resumeType === ".pdf" ? (
+                  <iframe
+                    src={resumeUrl}
+                    title={`${candidate.name}'s resume`}
+                    className="h-[32rem] w-full rounded-xl border border-white/10 bg-white"
+                  />
+                ) : (
+                  <div className="flex h-[32rem] items-center justify-center rounded-xl border border-white/10 bg-black/20">
+                    <div className="text-center">
+                      <h3 className="text-xl font-semibold text-white">
+                        Preview not available
+                      </h3>
+
+                      <p className="mt-2 text-gray-400">
+                        This resume is a Word document and cannot be previewed.
+                      </p>
+
+                      <p className="mt-1 text-gray-400">
+                        Click <strong>Download Resume</strong> to view it.
+                      </p>
+                    </div>
+                  </div>
+                )
               )}
             </div>
 

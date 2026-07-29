@@ -4,8 +4,6 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 
 from .schemas import InterviewInvitationRequest
-from .service import send_interview_email
-from .service import close_job_and_send_rejections
 
 
 router = APIRouter(
@@ -14,6 +12,8 @@ router = APIRouter(
 )
 
 from app.agents.communication.service import run_communication_agent
+
+
 @router.post("/interview")
 def interview_invitation(
 
@@ -25,30 +25,15 @@ def interview_invitation(
 
     return run_communication_agent(
 
-        db,
+        db=db,
 
-        request.candidate_id,
+        candidate_id=request.candidate_id,
 
-        request.interview_date,
+        email_type="interview",
 
-        request.interview_time
+        interview_date=request.interview_date,
 
-    )   
-
-
-@router.post("/close-job/{job_id}")
-def close_job(
-
-    job_id: int,
-
-    db: Session = Depends(get_db)
-
-):
-
-    return close_job_and_send_rejections(
-
-        db,
-
-        job_id
+        interview_time=request.interview_time
 
     )
+

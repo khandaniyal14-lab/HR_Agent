@@ -71,8 +71,18 @@ export const hireCandidate = async (candidateId) => {
 };
 
 export const getCandidateResume = async (candidateId) => {
-  const response = await api.get(`/candidates/${candidateId}/resume`, {
-    responseType: 'blob',
-  });
-  return response.data;
+
+  const response = await api.get(
+    `/candidates/${candidateId}/resume`,
+    {
+      responseType: "blob",
+    }
+  );
+
+
+  return {
+    Blob: response.data,
+    type: response.headers["x-resume-type"]
+  };
+
 };

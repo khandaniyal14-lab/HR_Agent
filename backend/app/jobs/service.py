@@ -4,6 +4,7 @@ from .models import Job
 from . import repository
 
 from app.agents.audit.service import run_audit_agent
+from app.agents.communication.service import run_communication_agent
 
 def create_job(
     db: Session,
@@ -159,11 +160,13 @@ def close_job(
             continue
 
 
-        send_rejection_email(
+        run_communication_agent(
 
-            db,
+            db = db,
 
-            candidate
+            candidate_id = candidate.id,
+            
+            email_type= "rejection"
 
         )
         

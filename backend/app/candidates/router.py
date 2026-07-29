@@ -9,6 +9,7 @@ from app.applications.models import Application
 from . import service
 from .schemas import CandidateCreate, CandidateResponse
 from app.candidates.models import Candidate
+from pathlib import Path
 
 router = APIRouter(
     prefix="/candidates",
@@ -57,9 +58,12 @@ def get_candidate_resume(
             "Resume not found"
         )
 
-
+    resume_type = Path(application.attachment_path).suffix.lower()
     return FileResponse(
-        application.attachment_path
+        application.attachment_path,
+        headers={
+            "X-Resume-Type": resume_type
+        }
     )
 
 
