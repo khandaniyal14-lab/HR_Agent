@@ -12,38 +12,6 @@ def route_email(state):
     return state["email_type"]
 
 
-from app.communication.service import send_application_received_email
-
-
-
-
-def application_node(state):
-
-    candidate = (
-        state["db"]
-        .query(Candidate)
-        .filter(
-            Candidate.id == state["candidate_id"]
-        )
-        .first()
-    )
-
-
-    if not candidate:
-        raise Exception("Candidate not found")
-
-
-    send_application_received_email(
-        db=state["db"],
-        candidate=candidate
-    )
-
-
-    state["message"] = "Application email sent"
-
-    return state
-
-
 from app.communication.service import send_interview_email
 
 def interview_node(state):
@@ -80,12 +48,16 @@ def rejection_node(state):
         raise Exception("Candidate not found")
 
 
-    send_rejection_email(
+    sent = send_rejection_email(
         db=state["db"],
         candidate=candidate
     )
 
 
-    state["message"] = "Rejection email sent"
+    state["message"] = (
+        "Rejection email sent"
+        if sent
+        else "Rejection email already sent"
+    )
 
     return state

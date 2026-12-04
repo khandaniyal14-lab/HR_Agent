@@ -51,13 +51,26 @@ export default function EmailIntegration({ auth, onStatusChange }) {
     }
 
 
-    const apiUrl =
-      import.meta.env.VITE_API_BASE_URL ||
-      "http://localhost:8000";
-
-
-    window.location.href =
-      `${apiUrl}/email/google/connect-browser?company_email=${encodeURIComponent(companyEmail)}`;
+    const apiUrl = window.location.port === '8000' ? '' : 'http://localhost:8000';
+    fetch(`${apiUrl}/email/google/connect`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+      },
+      body: JSON.stringify({ company_email: companyEmail.trim() }),
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(payload?.detail || 'Could not start the Gmail connection');
+        }
+        window.location.href = payload.authorization_url;
+      })
+      .catch((err) => {
+        setError(err.message || 'Could not start the Gmail connection');
+      });
   }
 
   async function handleDisconnect() {
@@ -100,117 +113,86 @@ export default function EmailIntegration({ auth, onStatusChange }) {
     }
   }
 
-  if (loading) {
-    return (
-      <section className="card email-integration-card">
-        <div className="card-header">
-          <p className="eyebrow">Email Integration</p>
-          
-          <p>Connect Your Companies Google Email to Process Applicants Applications </p>
-        </div>
-        <div className="loading-state">
-          <p>Loading email status...</p>
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section className="card email-integration-card">
-      <div className="card-header">
-        <p className="eyebrow">Email Integration</p>
-        <p>Connect Your Companies Google Email to Process Applicants Applications </p>
-      </div>
-
-      {error && (
-        <div className="error-banner">
-          <p>{error}</p>
+    <div className="workspace">
+      <header className="workspace-header">
+        <div>
+          <p className="eyebrow">Inbox</p>
+          <h2>Email integration</h2>
+          <p>Connect the company Gmail account that receives applications.</p>
         </div>
-      )}
-
-      {message && (
-        <div className="success-banner">
-          <p>{message}</p>
+        <div className="workspace-context">
+          <strong>{status?.connected ? 'Connected' : loading ? 'Checking' : 'Not connected'}</strong>
         </div>
-      )}
+      </header>
 
-      {status?.connected ? (
-        <div className="connected-panel">
-          <div className="status-indicator">
-            <div className="status-dot connected"></div>
-            <div>
-              <p className="status-label">Connection Status</p>
-              <p className="status-value success">Connected Successfully</p>
-            </div>
-          </div>
+      {error ? <div className="error-banner"><p>{error}</p></div> : null}
+      {message ? <div className="success-banner"><p>{message}</p></div> : null}
 
-          <div className="connection-details">
-            <div className="detail-row">
-              <p className="detail-label">Company Email</p>
-              <p className="detail-value">{status.company_email}</p>
-            </div>
+      <div className="workspace-grid email-grid">
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <h2 className="text-base font-semibold text-white">Company inbox</h2>
+          <p className="mt-1 text-xs text-gray-400">Applications are read from this mailbox.</p>
 
-            <div className="detail-row">
-              <p className="detail-label">Provider</p>
-              <p className="detail-value">{status.provider}</p>
-            </div>
-
-            {status.token_expiry && (
-              <div className="detail-row">
-                <p className="detail-label">Token Expiry</p>
-                <p className="detail-value">
-                  {new Date(status.token_expiry).toLocaleDateString()}
-                </p>
+          {loading ? (
+            <p className="mt-4 text-sm text-gray-400">Loading email status...</p>
+          ) : status?.connected ? (
+            <div className="connected-panel mt-4">
+              <div className="connection-details">
+                <div className="detail-row">
+                  <p className="detail-label">Company email</p>
+                  <p className="detail-value">{status.company_email}</p>
+                </div>
+                <div className="detail-row">
+                  <p className="detail-label">Provider</p>
+                  <p className="detail-value">{status.provider}</p>
+                </div>
+                {status.token_expiry ? (
+                  <div className="detail-row">
+                    <p className="detail-label">Token expiry</p>
+                    <p className="detail-value">{new Date(status.token_expiry).toLocaleDateString()}</p>
+                  </div>
+                ) : null}
               </div>
-            )}
-          </div>
+              <button className="danger-btn" type="button" onClick={handleDisconnect} disabled={disconnecting}>
+                {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleConnect} className="connect-form mt-4">
+              <label>
+                Company email
+                <input
+                  type="email"
+                  value={companyEmail}
+                  onChange={(e) => setCompanyEmail(e.target.value)}
+                  placeholder="hiring@company.com"
+                  required
+                />
+              </label>
+              <button className="primary-btn" type="submit">Connect Google</button>
+            </form>
+          )}
+        </section>
 
-          <button
-            className="danger-btn"
-            onClick={handleDisconnect}
-            disabled={disconnecting}
-          >
-            {disconnecting ? 'Disconnecting...' : 'Disconnect'}
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleConnect} className="connect-form">
-          <label>
-            Company Email
-            <input
-              type="email"
-              value={companyEmail}
-              onChange={(e) => setCompanyEmail(e.target.value)}
-              placeholder="your.email@company.com"
-              required
-            />
-          </label>
-
-          <button
-            className="primary-btn"
-            type="submit"
-          >
-            Connect Google
-          </button>
-        </form>
-      )}
-
-      <form onSubmit={handleSaveAuditEmail} className="connect-form" style={{ marginTop: '1.5rem' }}>
-        <label>
-          Enter Email to receive Audit Reports of each job
-          <input
-            type="email"
-            value={auditEmail}
-            onChange={(e) => setAuditEmail(e.target.value)}
-            placeholder="audit@company.com"
-            required
-          />
-        </label>
-
-        <button className="primary-btn" type="submit">
-          Save Audit Email
-        </button>
-      </form>
-    </section>
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <h2 className="text-base font-semibold text-white">Audit email</h2>
+          <p className="mt-1 text-xs text-gray-400">Send a copy of each job audit report to this address.</p>
+          <form onSubmit={handleSaveAuditEmail} className="connect-form mt-4">
+            <label>
+              Audit address
+              <input
+                type="email"
+                value={auditEmail}
+                onChange={(e) => setAuditEmail(e.target.value)}
+                placeholder="audit@company.com"
+                required
+              />
+            </label>
+            <button className="primary-btn" type="submit">Save audit email</button>
+          </form>
+        </section>
+      </div>
+    </div>
   );
 }

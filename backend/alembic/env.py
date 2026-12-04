@@ -11,7 +11,7 @@ from app.jobs.models import Job
 from app.applications.models import Application
 from app.candidates.models import Candidate
 from app.matching.models import CandidateScore
-from app.communication.models import CandidateCommunication
+from app.communication.models import CandidateCommunication, EmailTemplate
 from app.agents.audit.models import AuditEmail
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

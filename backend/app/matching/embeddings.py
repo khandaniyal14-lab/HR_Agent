@@ -1,18 +1,18 @@
+import threading
+
 from sentence_transformers import SentenceTransformer
 
-
-model = SentenceTransformer(
-    "all-MiniLM-L6-v2"
-)
+_model = None
+_model_lock = threading.Lock()
 
 
+def create_embedding(text: str):
+    global _model
+    if _model is None:
+        with _model_lock:
+            if _model is None:
+                _model = SentenceTransformer("all-MiniLM-L6-v2")
 
-def create_embedding(
-    text: str
-):
-
-    embedding = model.encode(
-        text
-    )
+    embedding = _model.encode(text)
 
     return embedding.tolist()

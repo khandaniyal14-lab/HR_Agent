@@ -36,6 +36,31 @@ class DashboardCandidate(BaseModel):
 
     weaknesses: str | None
 
+    phone: str | None = None
+
+    skills: str | None = None
+
+    projects: str | None = None
+
+    experience: str | None = None
+
+
+
+class DashboardPipelineItem(BaseModel):
+
+    application_id: int
+
+    subject: str | None
+
+    sender_email: str | None
+
+    candidate_id: int | None = None
+
+    name: str | None = None
+
+    pipeline_status: str
+
+    score: float | None = None
 
 
 class DashboardJob(BaseModel):
@@ -46,4 +71,12 @@ class DashboardJob(BaseModel):
 
     status: str
 
+    candidate_total: int = 0
+
+    pipeline_total: int = 0
+
+    active_applications: int = 0
+
     candidates: List[DashboardCandidate]
+
+    pipeline: List[DashboardPipelineItem] = []

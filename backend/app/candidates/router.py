@@ -9,12 +9,40 @@ from app.applications.models import Application
 from . import service
 from .schemas import CandidateCreate, CandidateResponse
 from app.candidates.models import Candidate
-from pathlib import Path
+
+from app.auth.dependencies import get_current_user
+from app.shared.file_storage import ensure_resume_inside_storage
 
 router = APIRouter(
     prefix="/candidates",
-    tags=["Candidates"]
+    tags=["Candidates"],
+    dependencies=[Depends(get_current_user)],
 )
+
+
+@router.get("/people")
+def list_people(
+    job_id: int,
+    db: Session = Depends(get_db),
+):
+    return service.list_people_for_job(db, job_id)
+
+
+@router.delete("/people")
+def delete_people(
+    job_id: int,
+    db: Session = Depends(get_db),
+):
+    return service.delete_people_for_job(db, job_id)
+
+
+@router.delete("/{candidate_id}/record")
+def delete_candidate_record(
+    candidate_id: int,
+    db: Session = Depends(get_db),
+):
+    return service.delete_candidate_record(db, candidate_id)
+
 
 @router.get("/{candidate_id}/resume")
 def get_candidate_resume(
@@ -58,9 +86,16 @@ def get_candidate_resume(
             "Resume not found"
         )
 
-    resume_type = Path(application.attachment_path).suffix.lower()
+    try:
+        resume_path = ensure_resume_inside_storage(application.attachment_path)
+    except ValueError:
+        raise HTTPException(404, "Resume not found")
+    if not resume_path.is_file():
+        raise HTTPException(404, "Resume not found")
+
+    resume_type = resume_path.suffix.lower()
     return FileResponse(
-        application.attachment_path,
+        resume_path,
         headers={
             "X-Resume-Type": resume_type
         }

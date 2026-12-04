@@ -10,7 +10,7 @@ const Navbar = ({ onLogout }) => {
           HR
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white">HR AI Agent</h1>
+          <h1 className="text-xl font-bold text-white">Hireline</h1>
         </div>
       </div>
       <div className="flex items-center gap-5">

@@ -1,10 +1,19 @@
+import uuid
+from pathlib import Path
+
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
+
+from app.applications.models import Application
+from app.shared.file_storage import MAX_RESUME_BYTES, save_resume_file
 
 from .models import Job
 from . import repository
 
+ALLOWED_RESUME_TYPES = {".pdf", ".docx"}
+
 from app.agents.audit.service import run_audit_agent
-from app.agents.communication.service import run_communication_agent
+from app.communication.service import send_rejection_email
 
 def create_job(
     db: Session,
@@ -76,21 +85,9 @@ def delete_job(
     job_id:int
 ):
 
-    job = repository.get_job_by_id(
-        db,
-        job_id
-    )
+    from app.cleanup.service import delete_job_data
 
-
-    if not job:
-        return False
-
-
-    repository.delete_job(
-        db,
-        job
-    )
-
+    delete_job_data(db, job_id)
     return True
 
 
@@ -100,10 +97,6 @@ from app.jobs.models import Job
 from app.applications.models import Application
 
 from app.candidates.models import Candidate
-
-from app.communication.service import send_rejection_email
-
-
 
 def close_job(
     db,
@@ -160,21 +153,12 @@ def close_job(
             continue
 
 
-        run_communication_agent(
+        if send_rejection_email(db, candidate):
 
-            db = db,
+            rejected_count += 1
 
-            candidate_id = candidate.id,
-            
-            email_type= "rejection"
-
-        )
-        
 
         candidate.status = "REJECTED"
-
-
-        rejected_count += 1
 
 
 
@@ -198,4 +182,44 @@ def close_job(
 
         "rejected_candidates": rejected_count
 
+    }
+
+
+def save_manual_resume(db: Session, job_id: int, filename: str, data: bytes):
+    job = repository.get_job_by_id(db, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    safe_name = Path(filename or "").name
+    extension = Path(safe_name).suffix.lower()
+    if extension not in ALLOWED_RESUME_TYPES:
+        raise HTTPException(status_code=400, detail="Upload a PDF or DOCX resume")
+    if not data or len(data) > MAX_RESUME_BYTES:
+        raise HTTPException(status_code=400, detail="Resume must be under 10 MB")
+
+    application = Application(
+        job_id=job.id,
+        sender_email="Uploaded manually",
+        subject=safe_name,
+        message_id=f"manual-{uuid.uuid4()}",
+        status="PENDING",
+        processing_attempts=0,
+    )
+    db.add(application)
+    db.commit()
+    db.refresh(application)
+
+    try:
+        saved_path = save_resume_file(application.id, safe_name, data)
+    except Exception:
+        db.delete(application)
+        db.commit()
+        raise HTTPException(status_code=500, detail="Could not store the resume")
+
+    application.attachment_path = saved_path
+    db.commit()
+    return {
+        "application_id": application.id,
+        "status": application.status,
+        "subject": application.subject,
     }

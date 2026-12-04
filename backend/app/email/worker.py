@@ -1,47 +1,32 @@
-from apscheduler.schedulers.background import BackgroundScheduler
+import logging
+from time import perf_counter
 
+from app.agents.email.service import run_email_agent
 from app.core.database import SessionLocal
 
-from app.email.listener import process_unread_emails
-from app.email.service import load_gmail_service
-from app.agents.email.service import run_email_agent
-
-scheduler = BackgroundScheduler()
+logger = logging.getLogger(__name__)
 
 
+def process_email_inbox():
+    from app.resumes.worker import drain_pending_applications
 
-def start_email_worker():
+    started_at = perf_counter()
+    db = SessionLocal()
+    ingest_error = None
+    try:
+        run_email_agent(db)
+    except Exception as error:
+        ingest_error = error
+        logger.exception("Gmail ingestion job failed")
+    finally:
+        db.close()
+        logger.info(
+            "Gmail ingestion job finished",
+            extra={
+                "duration_seconds": round(perf_counter() - started_at, 3),
+            },
+        )
 
-    def job():
-
-        db = SessionLocal()
-
-        try:
-
-            gmail_service = load_gmail_service(
-                db
-            )
-
-
-            if gmail_service:
-
-                run_email_agent(
-                    db
-                )
-
-
-        finally:
-
-            db.close()
-
-
-    scheduler.add_job(
-        job,
-        "interval",
-        minutes=1,
-        id="email_listener",
-        replace_existing=True
-    )
-
-
-    scheduler.start()
+    drain_pending_applications()
+    if ingest_error:
+        raise ingest_error

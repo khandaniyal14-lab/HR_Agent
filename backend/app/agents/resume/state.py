@@ -12,6 +12,6 @@ class ResumeAgentState(TypedDict):
 
     resume_text: str
 
-    candidate_data: dict
+    candidate_data: dict | None
 
-    candidate_id: int
+    candidate_id: int | None

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, Text
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, Text, Index
 
 from app.core.database import Base
 
@@ -11,6 +11,14 @@ from sqlalchemy.orm import relationship
 class CandidateScore(Base):
 
     __tablename__ = "candidate_scores"
+    __table_args__ = (
+        Index(
+            "ix_candidate_scores_candidate_job",
+            "candidate_id",
+            "job_id",
+        ),
+        Index("ix_candidate_scores_job_id", "job_id"),
+    )
 
 
     id = Column(

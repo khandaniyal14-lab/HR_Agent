@@ -1,3 +1,5 @@
+from app.candidates.models import Candidate
+from app.jobs.models import Job
 from .graph import matching_graph
 
 
@@ -6,9 +8,9 @@ def run_matching_agent(
 
     db,
 
-    candidate_id: int,
+    candidate: Candidate,
 
-    job_id: int
+    job: Job
 
 ):
 
@@ -18,9 +20,13 @@ def run_matching_agent(
 
             "db": db,
 
-            "candidate_id": candidate_id,
+            "candidate_id": candidate.id,
 
-            "job_id": job_id,
+            "job_id": job.id,
+
+            "candidate": candidate,
+
+            "job": job,
 
             "score": 0,
 

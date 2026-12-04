@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 
+from app.auth.dependencies import get_current_user
 from app.core.database import get_db
 from app.jobs.service import close_job
 from . import service
@@ -15,7 +16,8 @@ from .schemas import (
 
 router = APIRouter(
     prefix="/jobs",
-    tags=["Jobs"]
+    tags=["Jobs"],
+    dependencies=[Depends(get_current_user)],
 )
 
 
@@ -71,6 +73,18 @@ def get_job(
 
 
     return job
+
+
+@router.post("/{job_id}/resume")
+async def upload_resume(
+    job_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    data = await file.read(service.MAX_RESUME_BYTES + 1)
+    if len(data) > service.MAX_RESUME_BYTES:
+        raise HTTPException(status_code=413, detail="Resume must be under 10 MB")
+    return service.save_manual_resume(db, job_id, file.filename or "", data)
 
 
 

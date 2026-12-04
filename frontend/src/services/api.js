@@ -1,4 +1,6 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+import { apiBaseUrl } from './apiBase';
+
+const API_BASE_URL = apiBaseUrl();
 
 export async function requestJson(path, options = {}, token = null) {
   const headers = {
@@ -28,6 +30,18 @@ export async function requestJson(path, options = {}, token = null) {
 
 // Email Integration APIs
 
+export async function getPeople(jobId, token) {
+  return requestJson(`/candidates/people?job_id=${jobId}`, {}, token);
+}
+
+export async function deletePerson(candidateId, token) {
+  return requestJson(`/candidates/${candidateId}/record`, { method: 'DELETE' }, token);
+}
+
+export async function deletePeopleForJob(jobId, token) {
+  return requestJson(`/candidates/people?job_id=${jobId}`, { method: 'DELETE' }, token);
+}
+
 export async function getEmailStatus(token) {
   return requestJson('/email/status', {}, token);
 }
@@ -42,6 +56,24 @@ export async function saveAuditEmail(email, token = null) {
     {
       method: 'POST',
       body: JSON.stringify({ email }),
+    },
+    token,
+  );
+}
+
+export async function getEmailTemplates(token) {
+  return requestJson('/communication/templates', {}, token);
+}
+
+export async function saveEmailTemplate(kind, template, token) {
+  return requestJson(
+    `/communication/templates/${kind}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        subject: template.subject,
+        body: template.body,
+      }),
     },
     token,
   );

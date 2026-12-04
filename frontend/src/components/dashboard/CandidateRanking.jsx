@@ -3,9 +3,21 @@ import React, { useState } from 'react';
 import SearchBar from './SearchBar';
 import CandidateCard from './CandidateCard';
 import LoadingSkeleton from './LoadingSkeleton';
-import { sendInterviewInvitation } from '../../services/dashboard';
+import { interviewErrorText, sendInterviewInvitation } from '../../services/dashboard';
+import ListPager from './ListPager';
 
-const CandidateRanking = ({ candidates, selectedJob, onViewResume, loading }) => {
+const CandidateRanking = ({
+  candidates,
+  total,
+  offset = 0,
+  pageSize = 25,
+  selectedJob,
+  onViewResume,
+  loading,
+  onPrev,
+  onNext,
+  onInterviewNotice,
+}) => {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('SCORE');
   const [interviewCandidate, setInterviewCandidate] = useState(null);
@@ -41,6 +53,7 @@ const CandidateRanking = ({ candidates, selectedJob, onViewResume, loading }) =>
       return;
     }
 
+    const name = interviewCandidate.name || 'the applicant';
     setSendingInvitation(true);
     setInterviewError('');
     try {
@@ -50,19 +63,25 @@ const CandidateRanking = ({ candidates, selectedJob, onViewResume, loading }) =>
         interviewTime,
       });
       setInterviewCandidate(null);
+      onInterviewNotice?.({ ok: true, text: `Interview email sent to ${name}.` });
     } catch (error) {
-      setInterviewError(error.response?.data?.detail || 'Could not send the interview invitation.');
+      const message = interviewErrorText(error);
+      setInterviewError(message);
+      onInterviewNotice?.({ ok: false, text: `Interview email could not be sent to ${name}. ${message}` });
     } finally {
       setSendingInvitation(false);
     }
   };
 
   return (
-    <div className="bg-black/30 backdrop-blur-md border border-red-900/30 rounded-2xl p-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
-        <h2 className="text-xl font-bold text-white">
-          {selectedJob ? `Applicants - ${selectedJob.title}` : 'Applicants'}
-        </h2>
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-base font-semibold text-white">Ranked applicants</h2>
+          <p className="mt-1 text-xs text-gray-400">
+            {selectedJob ? selectedJob.title : 'Select a role to review scores'}
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-5">
@@ -79,7 +98,7 @@ const CandidateRanking = ({ candidates, selectedJob, onViewResume, loading }) =>
       </div>
 
       {selectedJob ? (
-        <div className="space-y-4">
+        <div className="card-scroll space-y-4">
           {loading ? (
             Array(2).fill(0).map((_, idx) => <LoadingSkeleton key={idx} type="candidate" />)
           ) : filteredCandidates.length > 0 ? (
@@ -96,6 +115,13 @@ const CandidateRanking = ({ candidates, selectedJob, onViewResume, loading }) =>
           ) : (
             <div className="text-center py-10 text-gray-500">No candidates found</div>
           )}
+          <ListPager
+            offset={offset}
+            pageSize={pageSize}
+            total={total || 0}
+            onPrev={onPrev}
+            onNext={onNext}
+          />
         </div>
       ) : (
         <div className="text-center py-10 text-gray-500">Select a job to view candidates</div>

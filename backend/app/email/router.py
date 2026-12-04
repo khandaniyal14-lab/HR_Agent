@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user
 from app.core.database import get_db
 
+from app.core.paths import frontend_home
 from app.email.service import EmailService
 from app.email.schemas import (
     GoogleConnectRequest,
@@ -25,7 +27,8 @@ router = APIRouter(
 def google_connect(
     request: Request,
     data: GoogleConnectRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
 
     request.session["company_email"] = (
@@ -70,10 +73,8 @@ def google_callback(
     )
 
 
-    # Redirect back to frontend email integration page
-    frontend_url = "http://localhost:5173"  # Update this with your frontend URL
     return RedirectResponse(
-        url=f"{frontend_url}?view=email&connected=true",
+        url=f"{frontend_home()}?view=email&connected=true",
         status_code=302
     )
 
@@ -86,7 +87,8 @@ def google_callback(
     response_model=ConnectionStatusResponse
 )
 def status(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
 
     service = EmailService(db)
@@ -116,7 +118,8 @@ def status(
     response_model=DisconnectResponse
 )
 def disconnect(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
 
     service = EmailService(db)
@@ -130,38 +133,12 @@ def disconnect(
     }
 
 
-from fastapi.responses import RedirectResponse
-
-
-from fastapi.responses import RedirectResponse
-
-"""
-@router.get("/google/connect-browser")
-def google_connect_browser(
-    request: Request,
-    db: Session = Depends(get_db)
-):
-
-    service = EmailService(db)
-
-
-    url = service.get_google_auth_url(
-        company_email="khandaniyal1144@gmail.com",
-        session=request.session
-    )
-
-
-    return RedirectResponse(
-        url
-    )
-
-    """
-
 @router.get("/google/connect-browser")
 def google_connect_browser(
     request: Request,
     company_email: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
 
     service = EmailService(db)

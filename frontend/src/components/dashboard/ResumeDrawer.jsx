@@ -4,10 +4,11 @@ import { X, Download } from 'lucide-react';
 import {
   getCandidateResume,
   hireCandidate,
+  interviewErrorText,
   sendInterviewInvitation,
 } from '../../services/dashboard';
 
-const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
+const ResumeDrawer = ({ candidate, isOpen, onClose, onInterviewNotice }) => {
   const [showInterviewForm, setShowInterviewForm] = useState(false);
   const [interviewDate, setInterviewDate] = useState('');
   const [interviewTime, setInterviewTime] = useState('');
@@ -83,6 +84,20 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
   const weaknesses = formatList(candidate.weaknesses);
   const skills = formatList(candidate.skills);
 
+  const renderChips = (items, emptyText, tone) => (
+    items.length > 0 ? (
+      <ul className="profile-chip-row">
+        {items.map((item, index) => (
+          <li key={`${item}-${index}`} className={`profile-chip ${tone}`}>
+            {item}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-sm text-gray-500">{emptyText}</p>
+    )
+  );
+
   const openInterviewForm = () => {
     setInterviewDate('');
     setInterviewTime('');
@@ -101,6 +116,7 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
       return;
     }
 
+    const name = candidate?.name || 'the applicant';
     setSendingInvitation(true);
     setInterviewError('');
     try {
@@ -110,8 +126,11 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
         interviewTime,
       });
       setShowInterviewForm(false);
+      onInterviewNotice?.({ ok: true, text: `Interview email sent to ${name}.` });
     } catch (error) {
-      setInterviewError(error.response?.data?.detail || 'Could not send the interview invitation.');
+      const message = interviewErrorText(error);
+      setInterviewError(message);
+      onInterviewNotice?.({ ok: false, text: `Interview email could not be sent to ${name}. ${message}` });
     } finally {
       setSendingInvitation(false);
     }
@@ -156,7 +175,12 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
 
             <div>
               <p className="text-sm text-gray-400">Phone</p>
-              <p className="text-white">{candidate.phone || 'N/A'}</p>
+              <p className="text-white">{candidate.phone || 'Not recorded'}</p>
+            </div>
+
+            <div>
+              <h3 className="profile-section-title">Skills</h3>
+              {renderChips(skills, 'No skills were recorded for this profile.', 'skill')}
             </div>
 
             <div>
@@ -186,37 +210,30 @@ const ResumeDrawer = ({ candidate, isOpen, onClose }) => {
               </div>
             </div>
 
-            <div>
-              <p className="text-sm text-gray-400 mb-2">Reason</p>
-              <p className="text-gray-300">{candidate.reason}</p>
+            <div className="profile-text-block">
+              <h3 className="profile-section-title">Reason</h3>
+              <p>{candidate.reason || 'No reason was recorded for this profile.'}</p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-400 mb-2">Strengths</p>
-              <div className="flex flex-wrap gap-2">
-                {strengths.map((s, i) => (
-                  <span key={i} className="px-3 py-1 bg-green-500/10 text-green-400 rounded-lg text-sm">
-                    {s}
-                  </span>
-                ))}
-              </div>
+              <h3 className="profile-section-title">Strengths</h3>
+              {renderChips(strengths, 'No strengths were recorded for this profile.', 'strength')}
             </div>
 
             <div>
-              <p className="text-sm text-gray-400 mb-2">Weaknesses</p>
-              <div className="flex flex-wrap gap-2">
-                {weaknesses.map((w, i) => (
-                  <span key={i} className="px-3 py-1 bg-red-500/10 text-red-400 rounded-lg text-sm">
-                    {w}
-                  </span>
-                ))}
-              </div>
+              <h3 className="profile-section-title">Weaknesses</h3>
+              {renderChips(weaknesses, 'No weaknesses were recorded for this profile.', 'weakness')}
+            </div>
+
+            <div className="profile-text-block">
+              <h3 className="profile-section-title">Experience</h3>
+              <p>{candidate.experience || 'No experience was recorded for this profile.'}</p>
             </div>
 
 
             <div className="bg-black/40 border border-red-900/30 rounded-2xl p-6">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-white">Resume Preview</h3>
+                <h3 className="profile-section-title cv-heading">CV preview</h3>
                 <a
                   href={resumeUrl || undefined}
                   download={`resume-${candidateId}`}

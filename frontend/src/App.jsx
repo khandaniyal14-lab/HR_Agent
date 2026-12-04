@@ -8,6 +8,8 @@ import Dashboard from './pages/Dashboard';
 import Settings from './pages/Settings';
 import EmailIntegration from './pages/EmailIntegration';
 import Jobs from './pages/Jobs';
+import People from './pages/People';
+import EmailTemplates from './pages/EmailTemplates';
 
 export default function App() {
   const [view, setView] = useState('login');
@@ -22,7 +24,22 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState('');
   const [message, setMessage] = useState('');
+  const [messageView, setMessageView] = useState('');
+
+  function showMessage(text, forView) {
+    setMessage(text);
+    setMessageView(forView);
+  }
+
+  function changeView(nextView) {
+    if (nextView !== view) {
+      setMessage('');
+      setMessageView('');
+    }
+    setView(nextView);
+  }
 
   useEffect(() => {
     if (!auth?.token) {
@@ -35,7 +52,9 @@ export default function App() {
     const urlView = params.get('view');
     if (urlView) {
       setView(urlView);
-      // Clean up the URL
+      if (params.get('connected') === 'true') {
+        showMessage('Email connected successfully', urlView);
+      }
       window.history.replaceState({}, document.title, window.location.pathname);
       return;
     }
@@ -46,7 +65,7 @@ export default function App() {
         setUser(profile);
         setView('dashboard');
       } catch (error) {
-        setMessage(error.message);
+        showMessage(error.message, 'login');
         handleLogout();
       }
     }
@@ -59,13 +78,13 @@ export default function App() {
     setAuth(null);
     setUser(null);
     setView('login');
-    setMessage('You have been logged out.');
+    showMessage('You have been logged out.', 'login');
   }
 
   async function handleLogin(event) {
     event.preventDefault();
     setLoading(true);
-    setMessage('');
+    showMessage('', 'login');
 
     try {
       const data = await requestJson('/auth/login', {
@@ -77,9 +96,8 @@ export default function App() {
       persistAuth(nextAuth);
       setAuth(nextAuth);
       setView('dashboard');
-      setMessage('Welcome back.');
     } catch (error) {
-      setMessage(error.message);
+      showMessage(error.message, 'login');
     } finally {
       setLoading(false);
     }
@@ -88,7 +106,7 @@ export default function App() {
   async function handleForgotPassword(event) {
     event.preventDefault();
     setLoading(true);
-    setMessage('');
+    showMessage('', 'login');
 
     try {
       const targetEmail = forgotEmail || email;
@@ -96,9 +114,9 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ email: targetEmail }),
       });
-      setMessage(data.message || 'Recovery instructions sent.');
+      showMessage(data.message || 'Recovery instructions sent.', 'login');
     } catch (error) {
-      setMessage(error.message);
+      showMessage(error.message, 'login');
     } finally {
       setLoading(false);
     }
@@ -106,8 +124,8 @@ export default function App() {
 
   async function handleChangeEmail(event) {
     event.preventDefault();
-    setLoading(true);
-    setMessage('');
+    setSettingsSaving('email');
+    showMessage('', 'settings');
 
     try {
       const data = await requestJson(
@@ -118,25 +136,25 @@ export default function App() {
         },
         auth.token
       );
-      setMessage(data.message || 'Email updated successfully.');
+      showMessage(data.message || 'Email updated successfully.', 'settings');
       setUser({ ...user, email: data.email });
       setCurrentPassword('');
       setNewEmail('');
     } catch (error) {
-      setMessage(error.message);
+      showMessage(error.message, 'settings');
     } finally {
-      setLoading(false);
+      setSettingsSaving('');
     }
   }
 
   async function handleChangePassword(event) {
     event.preventDefault();
-    setLoading(true);
-    setMessage('');
+    setSettingsSaving('password');
+    showMessage('', 'settings');
 
     if (newPassword !== confirmPassword) {
-      setMessage('New password and confirmation do not match.');
-      setLoading(false);
+      showMessage('New password and confirmation do not match.', 'settings');
+      setSettingsSaving('');
       return;
     }
 
@@ -149,14 +167,14 @@ export default function App() {
         },
         auth.token
       );
-      setMessage(data.message || 'Password changed successfully.');
+      showMessage(data.message || 'Password changed successfully.', 'settings');
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
-      setMessage(error.message);
+      showMessage(error.message, 'settings');
     } finally {
-      setLoading(false);
+      setSettingsSaving('');
     }
   }
 
@@ -165,7 +183,7 @@ export default function App() {
       <ProtectedRoute isAuthenticated={auth?.token}>
         <Sidebar
           currentView={view}
-          onViewChange={setView}
+          onViewChange={changeView}
           onLogout={handleLogout}
         />
       </ProtectedRoute>
@@ -184,22 +202,16 @@ export default function App() {
         </ProtectedRoute>
 
         <ProtectedRoute isAuthenticated={auth?.token && view === 'dashboard'}>
-          <Dashboard onLogout={handleLogout} onPageChange={setView} />
+          <Dashboard onLogout={handleLogout} onPageChange={changeView} />
         </ProtectedRoute>
 
         <ProtectedRoute isAuthenticated={auth?.token && view === 'email'}>
-          <EmailIntegration
-            auth={auth}
-            onStatusChange={(status) => {
-              if (status?.connected) {
-                setMessage('Email connected successfully');
-              }
-            }}
-          />
+          <EmailIntegration auth={auth} />
         </ProtectedRoute>
 
         <ProtectedRoute isAuthenticated={auth?.token && view === 'settings'}>
           <Settings
+            accountEmail={user?.email || auth?.email}
             newEmail={newEmail}
             currentPassword={currentPassword}
             oldPassword={oldPassword}
@@ -212,7 +224,8 @@ export default function App() {
             onConfirmPasswordChange={(e) => setConfirmPassword(e.target.value)}
             onChangeEmailSubmit={handleChangeEmail}
             onChangePasswordSubmit={handleChangePassword}
-            loading={loading}
+            emailSaving={settingsSaving === 'email'}
+            passwordSaving={settingsSaving === 'password'}
           />
         </ProtectedRoute>
 
@@ -220,7 +233,15 @@ export default function App() {
           <Jobs auth={auth} />
         </ProtectedRoute>
 
-        {message ? <div className="status-banner">{message}</div> : null}
+        <ProtectedRoute isAuthenticated={auth?.token && view === 'people'}>
+          <People auth={auth} />
+        </ProtectedRoute>
+
+        <ProtectedRoute isAuthenticated={auth?.token && view === 'templates'}>
+          <EmailTemplates auth={auth} />
+        </ProtectedRoute>
+
+        {message && messageView === view ? <div className="status-banner">{message}</div> : null}
       </main>
     </div>
   );

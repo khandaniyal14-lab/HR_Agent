@@ -1,6 +1,5 @@
 
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
 import SearchBar from './SearchBar';
 import JobCard from './JobCard';
 import LoadingSkeleton from './LoadingSkeleton';
@@ -16,10 +15,10 @@ const JobList = ({ jobs, selectedJob, onSelectJob, loading }) => {
   }) || [];
 
   return (
-    <div className="bg-black/30 backdrop-blur-md border border-red-900/30 rounded-2xl p-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
-        <h2 className="text-xl font-bold text-white">Jobs</h2>
-        
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-white">Roles</h2>
+        <span className="text-xs text-gray-400">{filteredJobs.length}</span>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-5">
@@ -35,7 +34,7 @@ const JobList = ({ jobs, selectedJob, onSelectJob, loading }) => {
         </select>
       </div>
 
-      <div className="space-y-4">
+      <div className="job-list-scroll space-y-2">
         {loading ? (
         Array(3).fill(0).map((_, idx) => <LoadingSkeleton key={idx} type="job" />)
       ) : filteredJobs.length > 0 ? (

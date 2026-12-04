@@ -1,190 +1,196 @@
-from app.email.gmail_service import (
-    get_unread_emails,
-    get_email_details,
-    extract_email_headers,
-    extract_body,
-    extract_attachments,
-    mark_as_read
-)
-from app.agents.resume.service import run_resume_agent
-from app.email.matcher import match_job
+import logging
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from app.applications.models import Application
-from app.applications.repository import application_exists
-from app.agents.communication.service import run_communication_agent
+from app.email.gmail_service import (
+    extract_attachments,
+    extract_body,
+    extract_email_headers,
+    get_email_details,
+    get_unread_emails,
+    mark_as_read,
+    mark_as_unread,
+)
+from app.core.pipeline_log import pipeline_log
+from app.email.matcher import match_job
 from app.shared.file_storage import save_resume_file
-import traceback
+
+logger = logging.getLogger(__name__)
+
+
+def _mark_message_read(service, message_id):
+    try:
+        mark_as_read(service, message_id)
+    except Exception:
+        logger.exception(
+            "Could not mark ingested Gmail message as read",
+            extra={"gmail_message_id": message_id},
+        )
+
+
+def _keep_message_unread(service, message_id):
+    try:
+        mark_as_unread(service, message_id)
+    except Exception:
+        logger.exception(
+            "Could not keep Gmail message unread",
+            extra={"gmail_message_id": message_id},
+        )
+
+
+def _get_or_create_application(
+    db: Session,
+    message_id: str,
+    job_id: int,
+    sender: str,
+    subject: str,
+    body: str,
+):
+    query = db.query(Application).filter(Application.message_id == message_id)
+    application = query.with_for_update().first()
+    if application:
+        return application, False
+
+    application = Application(
+        job_id=job_id,
+        sender_email=sender,
+        subject=subject,
+        body=body,
+        message_id=message_id,
+    )
+    db.add(application)
+
+    try:
+        db.commit()
+        db.refresh(application)
+        return application, True
+    except IntegrityError:
+        db.rollback()
+        application = query.with_for_update().first()
+        if application is None:
+            raise
+        return application, False
+
 
 def process_unread_emails(
     service,
-    db
+    db: Session,
+    max_messages: int | None = None,
 ):
+    messages = get_unread_emails(service, max_results=max_messages)
+    logger.info(
+        "Fetched unread Gmail batch",
+        extra={
+            "batch_size": len(messages),
+            "gmail_message_ids": [message["id"] for message in messages],
+        },
+    )
 
-    messages = get_unread_emails(service)
-
-
+    application_ids = []
+    saved = 0
+    left_unread = 0
     for message in messages:
-
+        message_id = message["id"]
+        application_id = None
         try:
-
-            email = get_email_details(
-                service,
-                message["id"]
-            )
-
-
+            email = get_email_details(service, message_id)
             existing = (
                 db.query(Application)
-                .filter(
-                    Application.message_id == message["id"]
-                )
+                .filter(Application.message_id == message_id)
                 .first()
             )
 
-
-            if existing:
-
-                mark_as_read(
-                    service,
-                    message["id"]
-                )
-
+            if existing and existing.attachment_path:
+                application_ids.append(existing.id)
+                _mark_message_read(service, message_id)
                 continue
 
+            headers = extract_email_headers(email)
+            job = None
+            if existing is None:
+                job = match_job(db, headers["subject"])
+                if not job:
+                    logger.info(
+                        "No open job matches this subject; leaving the email unread",
+                        extra={
+                            "gmail_message_id": message_id,
+                        },
+                    )
+                    _keep_message_unread(service, message_id)
+                    left_unread += 1
+                    continue
 
-
-            headers = extract_email_headers(
-                email
-            )
-
-
-            job = match_job(
-                db,
-                headers["subject"]
-            )
-
-
-            if not job:
-
-                print(
-                    f"No matching job: {headers['subject']}"
-                )
-
-                mark_as_read(
-                    service,
-                    message["id"]
-                )
-
-                continue
-
-
-
-            body = extract_body(
-                email["payload"]
-            )
-
-
-
-            files = extract_attachments(
-                service,
-                email
-            )
-
-
-
+            files = extract_attachments(service, email)
             if not files:
-
-                print(
-                    f"No attachment found: {headers['subject']} from {headers['sender']}"
+                logger.info(
+                    "Email has no supported resume attachment",
+                    extra={
+                        "gmail_message_id": message_id,
+                    },
                 )
-
-                mark_as_read(
-                    service,
-                    message["id"]
-                )
-
+                if existing is None:
+                    _mark_message_read(service, message_id)
                 continue
 
+            if existing is None:
+                application, _ = _get_or_create_application(
+                    db,
+                    message_id,
+                    job.id,
+                    headers["sender"],
+                    headers["subject"],
+                    extract_body(email["payload"]),
+                )
+            else:
+                application = existing
 
+            application_id = application.id
+            if not application.attachment_path:
+                file = files[0]
+                saved_path = save_resume_file(
+                    application.id,
+                    file["filename"],
+                    file["data"],
+                )
+                application.attachment_path = saved_path
+                db.commit()
 
-            # Create application first to get ID
-
-            application = Application(
-
-                job_id=job.id,
-
-                sender_email=headers["sender"],
-
-                subject=headers["subject"],
-
-                body=body,
-
-                message_id=message["id"]
-
+            application_ids.append(application.id)
+            saved += 1
+            _mark_message_read(service, message_id)
+            logger.info(
+                "Application email ingested",
+                extra={
+                    "application_id": application.id,
+                    "gmail_message_id": message_id,
+                },
             )
-
-
-            db.add(application)
-
-            db.commit()
-
-            db.refresh(application)
-
-
-
-            # Save attachment using application ID
-
-            file = files[0]
-
-
-            saved_path = save_resume_file(
-
-                application.id,
-
-                file["filename"],
-
-                file["data"]
-
-            )
-
-
-            application.attachment_path = saved_path
-
-
-            db.commit()
-
-
-
-            db.refresh(application)
-
-            candidate_result = run_resume_agent(
-                db,
-
-                application.id
-
-            )
-
-            candidate_id = candidate_result.get("candidate_id")
-
-            run_communication_agent(
-                db,
-                candidate_id,
-                "application_received"
-
-            )
-
-            mark_as_read(
-                service,        
-                message["id"]
-            )
-            
-
-
-
-            print(
-                f"Application saved: {headers['subject']} from {headers['sender']}"
-            )
-
-
         except Exception:
-            traceback.print_exc()
             db.rollback()
+            logger.exception(
+                "Application email ingestion failed",
+                extra={
+                    "application_id": application_id,
+                    "gmail_message_id": message_id,
+                },
+            )
+
+    pipeline_log(
+        f"Saved {saved} applicant." if saved == 1 else f"Saved {saved} applicants."
+    )
+    if left_unread:
+        pipeline_log(
+            "Left 1 email unread. No open job matched the subject."
+            if left_unread == 1
+            else f"Left {left_unread} emails unread. No open job matched the subject."
+        )
+    logger.info(
+        "Finished Gmail ingestion batch",
+        extra={
+            "batch_size": len(messages),
+            "application_ids": application_ids,
+        },
+    )
+    return application_ids

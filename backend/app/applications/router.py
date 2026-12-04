@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user
 from app.core.database import get_db
 
 from . import service
@@ -15,7 +16,8 @@ from .schemas import (
 
 router = APIRouter(
     prefix="/applications",
-    tags=["Applications"]
+    tags=["Applications"],
+    dependencies=[Depends(get_current_user)],
 )
 
 
@@ -45,3 +47,11 @@ def get_applications(
 ):
 
     return service.get_applications(db)
+
+
+@router.post("/{application_id}/retry")
+def retry_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+):
+    return service.retry_failed_application(db, application_id)

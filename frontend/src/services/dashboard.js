@@ -1,7 +1,8 @@
 
 import axios from 'axios';
+import { apiBaseUrl } from './apiBase';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const API_BASE_URL = apiBaseUrl();
 
 // Create axios instance with auth token from localStorage
 const api = axios.create({
@@ -14,7 +15,12 @@ const api = axios.create({
 // Add interceptor to include token in requests
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    let token = null;
+    try {
+      token = JSON.parse(localStorage.getItem('hr_auth') || 'null')?.token || null;
+    } catch {
+      token = null;
+    }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -39,8 +45,22 @@ export const getDashboardStats = async () => {
   return normalizeDashboardStats(response.data);
 };
 
-export const getDashboardJobs = async () => {
-  const response = await api.get('/dashboard/jobs');
+export const getDashboardJobs = async ({
+  pipelineLimit = 25,
+  candidateLimit = 25,
+  pipelineOffset = 0,
+  candidateOffset = 0,
+  focusJobId = null,
+} = {}) => {
+  const response = await api.get('/dashboard/jobs', {
+    params: {
+      pipeline_limit: pipelineLimit,
+      candidate_limit: candidateLimit,
+      pipeline_offset: pipelineOffset,
+      candidate_offset: candidateOffset,
+      ...(focusJobId ? { focus_job_id: focusJobId } : {}),
+    },
+  });
   return response.data;
 };
 
@@ -49,9 +69,20 @@ export const getJobRanking = async (jobId) => {
   return response.data;
 };
 
-export const getJobs = async () => {
-  const response = await api.get('/dashboard/jobs');
+export const getJobs = async (options) => getDashboardJobs(options);
+
+export const retryFailedApplication = async (applicationId) => {
+  const response = await api.post(`/applications/${applicationId}/retry`);
   return response.data;
+};
+
+export const interviewErrorText = (error) => {
+  const detail = error.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail.map((item) => item.msg || 'Could not send the interview invitation.').join(' ');
+  }
+  return 'Could not send the interview invitation.';
 };
 
 export const sendInterviewInvitation = async ({ candidateId, interviewDate, interviewTime }) => {

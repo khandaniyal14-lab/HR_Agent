@@ -13,10 +13,6 @@ def load_gmail_node(
 
     if gmail_service is None:
 
-        print(
-            "No Gmail connection found."
-        )
-
         state["gmail_service"] = None
 
         return state

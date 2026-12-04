@@ -4,7 +4,8 @@ import { getJobs, createJob, updateJob, deleteJob } from '../services/jobService
 
 export default function Jobs({ auth }) {
   const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [editingJob, setEditingJob] = useState(null);
   const [formData, setFormData] = useState({
@@ -18,7 +19,6 @@ export default function Jobs({ auth }) {
   }, []);
 
   async function loadJobs() {
-    setLoading(true);
     try {
       const data = await getJobs(auth.token);
       setJobs(data);
@@ -36,7 +36,7 @@ export default function Jobs({ auth }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setLoading(true);
+    setSaving(true);
     setMessage('');
     try {
       if (editingJob) {
@@ -54,7 +54,7 @@ export default function Jobs({ auth }) {
     } catch (error) {
       setMessage(error.message);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   }
 
@@ -71,7 +71,7 @@ export default function Jobs({ auth }) {
     if (!window.confirm('Are you sure you want to delete this job?')) {
       return;
     }
-    setLoading(true);
+    setSaving(true);
     try {
       await deleteJob(jobId, auth.token);
       loadJobs();
@@ -79,7 +79,7 @@ export default function Jobs({ auth }) {
     } catch (error) {
       setMessage(error.message);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   }
 
@@ -95,147 +95,136 @@ export default function Jobs({ auth }) {
   }
 
   return (
-    <section className="card jobs-card">
-      <div className="card-header">
-        <p className="eyebrow">Job Management</p>
-        <h1>{editingJob ? 'Edit Job' : 'Create New Job'}</h1>
-        <p>Manage your job postings from one place.</p>
-      </div>
-
-      {message ? (
-        <div className={message.includes('successfully') ? 'success-banner' : 'error-banner'}>
-          <p>{message}</p>
+    <div className="workspace">
+      <header className="workspace-header">
+        <div>
+          <p className="eyebrow">Hiring</p>
+          <h2>Job management</h2>
+          <p>Create a role, then open or close it as hiring changes.</p>
         </div>
-      ) : null}
-
-      <form onSubmit={handleSubmit} className="form-stack">
-        <label>
-          Job Title
-          <input
-            type="text"
-            name="title"
-            value={formData.title}
-            onChange={handleInputChange}
-            required
-          />
-        </label>
-
-        <label>
-          Description
-          <input
-            type="text"
-            name="description"
-            value={formData.description}
-            onChange={handleInputChange}
-            required
-          />
-        </label>
-
-        <label>
-          Requirements
-          <input
-            type="text"
-            name="requirements"
-            value={formData.requirements}
-            onChange={handleInputChange}
-            required
-          />
-        </label>
-
-        <div className="action-row">
-          <button type="submit" className="primary-btn" disabled={loading}>
-            {editingJob ? 'Update Job' : 'Create Job'}
-          </button>
-          {editingJob && (
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => {
-                setEditingJob(null);
-                setFormData({ title: '', description: '', requirements: '' });
-              }}
-            >
-              Cancel
-            </button>
-          )}
+        <div className="workspace-context">
+          <strong>{jobs.length}</strong>
+          <span>{jobs.length === 1 ? 'posting' : 'postings'}</span>
         </div>
-      </form>
+      </header>
 
-      <div style={{ marginTop: '40px' }}>
-        <h2 style={{ margin: '0 0 20px', color: '#f8e8eb' }}>All Jobs</h2>
+      <div className="workspace-grid jobs-manage-grid">
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <h2 className="text-base font-semibold text-white">
+            {editingJob ? 'Edit posting' : 'New posting'}
+          </h2>
+          <p className="mt-1 text-xs text-gray-400">
+            {editingJob ? editingJob.title : 'Title, description, and requirements.'}
+          </p>
 
-        {loading ? (
-          <div className="loading-state">Loading jobs...</div>
-        ) : (
-          <div className="jobs-list">
-            {jobs.map(job => (
-              <div
-                key={job.id}
-                className="job-card"
-                style={{
-                  background: 'rgba(145, 23, 48, 0.1)',
-                  border: '1px solid rgba(145, 23, 48, 0.2)',
-                  borderRadius: '16px',
-                  padding: '24px',
-                  marginBottom: '16px'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 8px', color: '#f8e8eb' }}>{job.title}</h3>
-                    <p style={{ margin: '0 0 8px', color: '#c2b4b7' }}>{job.description}</p>
-                    <p style={{ margin: '0 0 8px', color: '#a79da0', fontSize: '0.9rem' }}>
-                      Requirements: {job.requirements}
-                    </p>
-                    <p style={{ margin: '0 0 12px', color: '#a79da0', fontSize: '0.85rem' }}>
-                      Created: {new Date(job.created_at).toLocaleDateString()}
-                    </p>
+          {message ? (
+            <div className={`mt-4 ${message.includes('successfully') ? 'success-banner' : 'error-banner'}`}>
+              <p>{message}</p>
+            </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit} className="form-stack">
+            <label>
+              Job title
+              <input
+                type="text"
+                name="title"
+                value={formData.title}
+                onChange={handleInputChange}
+                required
+              />
+            </label>
+
+            <label>
+              Description
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleInputChange}
+                rows={4}
+                required
+              />
+            </label>
+
+            <label>
+              Requirements
+              <textarea
+                name="requirements"
+                value={formData.requirements}
+                onChange={handleInputChange}
+                rows={3}
+                required
+              />
+            </label>
+
+            <div className="flex gap-3">
+              <button type="submit" className="primary-btn" disabled={saving}>
+                {saving ? 'Saving...' : editingJob ? 'Update job' : 'Create job'}
+              </button>
+              {editingJob && (
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => {
+                    setEditingJob(null);
+                    setFormData({ title: '', description: '', requirements: '' });
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-white">Postings</h2>
+            <span className="text-xs text-gray-400">{jobs.length}</span>
+          </div>
+
+          {loading ? (
+            <p className="text-sm text-gray-400">Loading jobs...</p>
+          ) : jobs.length === 0 ? (
+            <p className="text-sm text-gray-400">No job postings yet.</p>
+          ) : (
+            <div className="jobs-manage-scroll space-y-3">
+              {jobs.map((job) => (
+                <article
+                  key={job.id}
+                  className="rounded-xl border border-white/10 bg-black/20 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-base font-semibold text-white">{job.title}</h3>
                     <span
-                      className="status-badge"
-                      style={{
-                        display: 'inline-block',
-                        padding: '4px 12px',
-                        borderRadius: '8px',
-                        fontSize: '0.8rem',
-                        fontWeight: '600',
-                        background: job.status === 'OPEN'
-                          ? 'rgba(34, 197, 94, 0.2)'
-                          : 'rgba(220, 38, 38, 0.2)',
-                        color: job.status === 'OPEN' ? '#86efac' : '#fca5a5'
-                      }}
+                      className={`shrink-0 rounded-lg px-3 py-1 text-xs font-medium ${
+                        job.status === 'OPEN'
+                          ? 'bg-green-500/20 text-green-300'
+                          : 'bg-red-500/20 text-red-300'
+                      }`}
                     >
                       {job.status}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      className="secondary-btn"
-                      onClick={() => handleEdit(job)}
-                      style={{ fontSize: '0.9rem', padding: '8px 12px' }}
-                    >
+                  <p className="mt-2 text-sm text-gray-300">{job.description}</p>
+                  <p className="mt-1 text-xs text-gray-400">Requirements: {job.requirements}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button type="button" className="secondary-btn !w-auto px-3 py-2 text-sm" onClick={() => handleEdit(job)}>
                       Edit
                     </button>
-                    <button
-                      className="secondary-btn"
-                      onClick={() => handleStatusChange(job)}
-                      style={{ fontSize: '0.9rem', padding: '8px 12px' }}
-                    >
+                    <button type="button" className="secondary-btn !w-auto px-3 py-2 text-sm" onClick={() => handleStatusChange(job)} disabled={saving}>
                       {job.status === 'OPEN' ? 'Close' : 'Open'}
                     </button>
-                    <button
-                      className="danger-btn"
-                      onClick={() => handleDelete(job.id)}
-                      style={{ fontSize: '0.9rem', padding: '8px 12px' }}
-                    >
+                    <button type="button" className="danger-btn !w-auto px-3 py-2 text-sm" onClick={() => handleDelete(job.id)} disabled={saving}>
                       Delete
                     </button>
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-    </section>
+    </div>
   );
 }

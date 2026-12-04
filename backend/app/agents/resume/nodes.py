@@ -1,24 +1,16 @@
-from app.resumes.service import process_resume_by_application
+from app.resumes.service import extract_candidate_for_application
+
 
 def extract_resume_node(state):
-
-    candidate = process_resume_by_application(
+    result = extract_candidate_for_application(
         state["db"],
-        state["application_id"]
+        state["application_id"],
     )
-
-
-    if not candidate:
-        raise Exception(
-            f"Candidate not created for application {state['application_id']}"
+    if result is None:
+        raise ValueError(
+            f"Application {state['application_id']} does not exist"
         )
 
-
-    state["resume_text"] = candidate.resume_text
-
-    state["candidate_data"] = candidate
-
-    state["candidate_id"] = candidate.id
-
-
+    state["candidate_id"] = result["candidate_id"]
+    state["candidate_data"] = result
     return state

@@ -13,8 +13,11 @@ class Settings(BaseSettings):
     # -------------------------
     # LLM
     # -------------------------
-    MISTRAL_API_KEY: str
-    MISTRAL_MODEL: str
+    LLM_PROVIDER: str = "ollama"
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5:3b"
+    MISTRAL_API_KEY: str = ""
+    MISTRAL_MODEL: str = ""
     # -------------------------
     # Database
     # -------------------------

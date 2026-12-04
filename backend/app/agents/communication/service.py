@@ -16,7 +16,7 @@ def run_communication_agent(
 
 ):
 
-    return communication_graph.invoke(
+    result = communication_graph.invoke(
 
         {
 
@@ -34,3 +34,5 @@ def run_communication_agent(
         }
 
     )
+
+    return {"message": result.get("message") or "Email sent"}

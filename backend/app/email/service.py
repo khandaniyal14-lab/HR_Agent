@@ -7,6 +7,7 @@ from app.email.models import EmailConnection
 from app.email.repository import EmailRepository
 from app.email.repository import get_active_connection
 from app.email.gmail_service import get_gmail_service
+from app.core.token_cipher import decrypt_secret, encrypt_secret
 class EmailService:
 
     def __init__(
@@ -38,16 +39,6 @@ class EmailService:
             prompt="consent",
             code_challenge_method="S256"
         )
-
-
-        print("======================")
-        print("STATE")
-        print(state)
-
-        print("CODE VERIFIER")
-        print(flow.code_verifier)
-        print("======================")
-
 
         session["oauth_state"] = state
 
@@ -96,7 +87,6 @@ class EmailService:
         )
 
         credentials = flow.credentials
-        print("Cleaning OAuth session")
 
         session.pop(
             "oauth_state",
@@ -122,12 +112,9 @@ class EmailService:
 
             connection.company_email = company_email
             connection.provider = "google"
-            connection.access_token = (
-                credentials.token
-            )
-            connection.refresh_token = (
-                credentials.refresh_token
-            )
+            connection.access_token = encrypt_secret(credentials.token)
+            if credentials.refresh_token:
+                connection.refresh_token = encrypt_secret(credentials.refresh_token)
             connection.token_expiry = (
                 credentials.expiry
             )
@@ -144,8 +131,8 @@ class EmailService:
 
             company_email=company_email,
             provider="google",
-            access_token=credentials.token,
-            refresh_token=credentials.refresh_token,
+            access_token=encrypt_secret(credentials.token),
+            refresh_token=encrypt_secret(credentials.refresh_token),
             token_expiry=credentials.expiry,
             is_connected=True
         )
@@ -180,57 +167,23 @@ def load_gmail_service(
         db
     ):
 
-        print("Loading Gmail Connection...")
-
-
         connection = get_active_connection(
             db
         )
 
-
         if not connection:
-
-            print(
-                "No Gmail connection found"
-            )
-
             return None
 
+        try:
+            access_token = decrypt_secret(connection.access_token)
+            refresh_token = decrypt_secret(connection.refresh_token)
+        except Exception:
+            return None
 
-
-        print(
-            "Gmail Account:",
-            connection.company_email
-      )
-
-
-        gmail_service = get_gmail_service(
-
-            access_token=
-            connection.access_token,
-
-
-            refresh_token=
-            connection.refresh_token,
-
-
-            token_expiry=
-            connection.token_expiry,
-
-
-            client_id=
-            settings.client_id,
-
-
-            client_secret=
-            settings.client_secret
-
-       )
-
-
-        print(
-           "Gmail Service Created Successfully"
-        )
-
-
-        return gmail_service    
+        return get_gmail_service(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            token_expiry=connection.token_expiry,
+            client_id=settings.client_id,
+            client_secret=settings.client_secret,
+        )    

@@ -1,12 +1,12 @@
 import React from 'react';
+import hirelineLogo from '../assets/hireline-logo.png';
 
 export default function Login({ email, password, onEmailChange, onPasswordChange, onSubmit, loading, onForgotPassword }) {
   return (
     <section className="card login-card">
-      <div className="card-header">
-        <p className="eyebrow">Authentication</p>
-        <h1>Welcome back</h1>
-        <p>Access the HR control center with your secure credentials.</p>
+      <div className="card-header login-brand">
+        <img className="login-logo" src={hirelineLogo} alt="Hireline. AI-powered recruitment." />
+        <p className="login-tagline">Find the right talent. Faster.</p>
       </div>
 
       <form onSubmit={onSubmit} className="form-stack">

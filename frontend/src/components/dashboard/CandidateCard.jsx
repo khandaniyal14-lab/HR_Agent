@@ -33,7 +33,7 @@ const CandidateCard = ({ candidate, isTop, onViewResume, onInterview, onReject }
   };
 
   return (
-    <div className="bg-black/30 backdrop-blur-md border border-red-900/30 rounded-2xl p-5 hover:border-red-700/40 transition-all">
+    <div className="rounded-xl border border-white/10 bg-black/20 p-5">
       <div className="flex justify-between items-start mb-3">
         <div className="flex items-center gap-2">
           <h3 className="text-lg font-semibold text-white">{candidate.name}</h3>
@@ -97,7 +97,7 @@ const CandidateCard = ({ candidate, isTop, onViewResume, onInterview, onReject }
           onClick={onViewResume}
           className="flex-1 px-3 py-2 bg-white/5 border border-red-900/30 rounded-xl text-sm font-medium text-gray-300 hover:bg-white/10 transition"
         >
-          View Resume
+          View Profile
         </button>
         <button
           onClick={onInterview}

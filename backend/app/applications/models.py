@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Index
 from datetime import datetime
 
 from app.core.database import Base
@@ -7,6 +7,15 @@ from sqlalchemy.orm import relationship
 class Application(Base):
 
     __tablename__ = "applications"
+    __table_args__ = (
+        Index(
+            "ix_applications_processing_queue",
+            "status",
+            "processing_started_at",
+            "created_at",
+        ),
+        Index("ix_applications_job_id", "job_id"),
+    )
 
 
     id = Column(
@@ -52,6 +61,18 @@ class Application(Base):
     status = Column(
         String,
         default="PENDING"
+    )
+
+    processing_started_at = Column(
+        DateTime,
+        nullable=True
+    )
+
+    processing_attempts = Column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
     )
 
 
